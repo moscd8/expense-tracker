@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { catInfo } from './constants.js';
 import { dbFetchAll, dbInsert, dbClear } from './db.js';
 import Header from './components/Header.jsx';
@@ -21,7 +21,8 @@ import {
 
 export default function App() {
   const [allTx, setAllTx] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isAwake, setIsAwake] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [activeCat, setActiveCat] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -47,16 +48,21 @@ export default function App() {
     setDateTo(maxDate.toISOString().split('T')[0]);
   }
 
-  // ── Load from Supabase on mount ──────────────────────────
-  useEffect(() => {
-    dbFetchAll()
-      .then(txs => {
-        setAllTx(txs);
-        setDateRangeFromTx(txs);
-      })
-      .catch(err => showToast(`Failed to load data: ${err.message}`))
-      .finally(() => setIsLoading(false));
-  }, []);
+  // ── Manual wake — fetch from Supabase on demand ──────────
+  async function handleWake() {
+    setIsLoading(true);
+    setIsAwake(true);
+    try {
+      const txs = await dbFetchAll();
+      setAllTx(txs);
+      setDateRangeFromTx(txs);
+    } catch (err) {
+      showToast(`Failed to load data: ${err.message}`);
+      setIsAwake(false);
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   // ── Available months ─────────────────────────────────────
   const availableMonths = useMemo(
@@ -211,16 +217,47 @@ export default function App() {
 
   const hasData = allTx.length > 0;
 
-  // ── Loading screen ───────────────────────────────────────
-  if (isLoading) {
+  // ── Sleep screen — shown until user wakes the app ────────
+  if (!isAwake) {
     return (
       <div style={{
         position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center', gap: 16,
-        background: '#080a14', color: '#7a85a3',
+        alignItems: 'center', justifyContent: 'center', gap: 24,
+        background: '#080a14',
       }}>
-        <div className="db-spinner" />
-        <div style={{ fontSize: 14, fontWeight: 500 }}>Connecting to Supabase…</div>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{
+            fontSize: 32, fontWeight: 900, letterSpacing: '-1px',
+            background: 'linear-gradient(130deg,#fff 0%,#a5b4fc 100%)',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+            marginBottom: 8,
+          }}>
+            Expense Dashboard
+          </div>
+          <div style={{ fontSize: 13, color: '#7a85a3' }}>
+            {isLoading ? 'Connecting to Supabase…' : 'Ready to load your data'}
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="db-spinner" />
+        ) : (
+          <button onClick={handleWake} style={{
+            display: 'flex', alignItems: 'center', gap: 10,
+            background: 'rgba(124,106,255,.15)', border: '1px solid rgba(124,106,255,.4)',
+            borderRadius: 14, padding: '14px 32px', fontSize: 15, fontWeight: 700,
+            color: '#a5b4fc', cursor: 'pointer', fontFamily: 'Inter,sans-serif',
+            transition: 'all .2s', letterSpacing: '-.2px',
+          }}
+          onMouseEnter={e => e.currentTarget.style.background = 'rgba(124,106,255,.28)'}
+          onMouseLeave={e => e.currentTarget.style.background = 'rgba(124,106,255,.15)'}
+          >
+            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            </svg>
+            Wake up
+          </button>
+        )}
       </div>
     );
   }

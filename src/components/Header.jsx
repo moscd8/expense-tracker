@@ -58,7 +58,7 @@ export default function Header({
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv"
+            accept=".csv,.xlsx,.xls"
             multiple
             style={{ display: 'none' }}
             onChange={handleFileChange}

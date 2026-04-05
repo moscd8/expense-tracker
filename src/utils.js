@@ -1,3 +1,4 @@
+import * as XLSX from 'xlsx';
 import { catInfo, CARD_REGISTRY } from './constants.js';
 
 export const LS_KEY = 'expense_dashboard_v1';
@@ -101,6 +102,57 @@ export function parseMaxCSV(text) {
     const amount = parseFloat(f[5]) || 0;
     const notes = (f[10] || '').trim();
     const isStanding = notes.includes('הוראת קבע');
+    if (!merchant || !amount) continue;
+    txs.push([dateStr, merchant, categoryHeb, card, amount, isStanding]);
+  }
+  return txs;
+}
+
+// ── Max XLSX parser ──────────────────────────────────────────
+export function parseMaxXLSX(buffer) {
+  const wb = XLSX.read(buffer, { type: 'array', codepage: 1255 });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+
+  // Extract card info from row 1 (same position as CSV)
+  const cardLine = (rows[1] || []).join(',');
+  const colorPool = ['#7c6aff', '#06d6a0', '#ffd166', '#ff6b9d'];
+  cardLine.split(',').forEach(part => {
+    const m = part.trim().match(/^(\d{4})[- ](.+)$/);
+    if (m && !CARD_REGISTRY[m[1]]) {
+      const prod = m[2].trim();
+      CARD_REGISTRY[m[1]] = {
+        company: 'Max',
+        product: prod.charAt(0).toUpperCase() + prod.slice(1),
+        color: colorPool[Object.keys(CARD_REGISTRY).length % colorPool.length],
+      };
+    }
+  });
+
+  // Find header row containing "תאריך עסקה"
+  let dataStart = -1;
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].some(c => String(c).includes('תאריך עסקה'))) {
+      dataStart = i + 1;
+      break;
+    }
+  }
+  if (dataStart === -1) return [];
+
+  const txs = [];
+  for (let i = dataStart; i < rows.length; i++) {
+    const f = rows[i];
+    if (!f || !f.length) break;
+    const dateStr = String(f[0] || '').trim();
+    if (!dateStr) break;
+    if (dateStr.startsWith('סך')) break;
+    if (!/^\d{2}-\d{2}-\d{4}$/.test(dateStr)) continue;
+    const merchant    = String(f[1] || '').trim();
+    const categoryHeb = String(f[2] || '').trim();
+    const card        = String(f[3] || '').trim();
+    const amount      = parseFloat(String(f[5] || '0').replace(/[^\d.]/g, '')) || 0;
+    const notes       = String(f[10] || '').trim();
+    const isStanding  = notes.includes('הוראת קבע');
     if (!merchant || !amount) continue;
     txs.push([dateStr, merchant, categoryHeb, card, amount, isStanding]);
   }

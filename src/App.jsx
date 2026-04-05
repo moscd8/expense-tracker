@@ -17,7 +17,7 @@ import MonthManager from './components/MonthManager.jsx';
 import {
   fmt, fmtDate, fmtShortDate,
   parseDate, monthKey,
-  makeTx, decodeBuffer, parseMaxCSV,
+  makeTx, decodeBuffer, parseMaxCSV, parseMaxXLSX,
 } from './utils.js';
 
 export default function App() {
@@ -171,12 +171,14 @@ export default function App() {
   function handleLoadFiles(files) {
     Array.from(files).forEach(file => {
       const reader = new FileReader();
+      const isXLSX = /\.xlsx?$/i.test(file.name);
       reader.onload = async e => {
-        let text;
-        try { text = decodeBuffer(e.target.result); }
-        catch (err) { showToast(`Could not read ${file.name}`); return; }
-
-        const rawRows = parseMaxCSV(text);
+        let rawRows;
+        try {
+          rawRows = isXLSX
+            ? parseMaxXLSX(e.target.result)
+            : parseMaxCSV(decodeBuffer(e.target.result));
+        } catch (err) { showToast(`Could not read ${file.name}: ${err.message}`); return; }
         if (!rawRows.length) { showToast(`No transactions found in ${file.name}`); return; }
 
         const newTxs = rawRows.map(makeTx);

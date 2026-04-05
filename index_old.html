@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080a14;
+      --surface: #0f1224;
+      --surface2: #161a30;
+      --surface3: #1e2340;
+      --border: rgba(255,255,255,0.06);
+      --border2: rgba(255,255,255,0.1);
+      --text: #e8eaf6;
+      --muted: #7a85a3;
+      --accent: #7c6aff;
+      --P: 40px;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    /* ─── HEADER ─────────────────────────────────────── */
+    .header {
+      background: linear-gradient(160deg, #140d3a 0%, #0a1228 45%, #0f1224 100%);
+      padding: 32px var(--P) 0;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content:''; position:absolute; top:-100px; right:-60px;
+      width:420px; height:420px;
+      background:radial-gradient(circle,rgba(124,106,255,.14) 0%,transparent 65%);
+      pointer-events:none;
+    }
+    .header::after {
+      content:''; position:absolute; bottom:-80px; left:260px;
+      width:300px; height:300px;
+      background:radial-gradient(circle,rgba(6,214,160,.09) 0%,transparent 65%);
+      pointer-events:none;
+    }
+    .header-row1 {
+      display:flex; align-items:center; justify-content:space-between;
+      flex-wrap:wrap; gap:16px; position:relative; z-index:1;
+    }
+    .header h1 {
+      font-size:26px; font-weight:900; letter-spacing:-0.8px;
+      background:linear-gradient(130deg,#fff 0%,#a5b4fc 100%);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    }
+    .header-subtitle { color:var(--muted); font-size:12px; margin-top:3px; }
+    .header-actions { display:flex; gap:10px; align-items:center; }
+    .btn-load {
+      display:flex; align-items:center; gap:7px;
+      background:rgba(124,106,255,.15); border:1px solid rgba(124,106,255,.35);
+      border-radius:10px; padding:8px 16px; font-size:12px; font-weight:600;
+      color:#a5b4fc; cursor:pointer; transition:all .2s; font-family:'Inter',sans-serif;
+    }
+    .btn-load:hover { background:rgba(124,106,255,.25); border-color:rgba(124,106,255,.6); }
+    .btn-load svg { flex-shrink:0; }
+    #file-input { display:none; }
+
+    /* ─── MONTH TABS ────────────────────────────────── */
+    .month-tabs {
+      display:flex; gap:4px; margin-top:24px;
+      position:relative; z-index:1;
+      overflow-x:auto; padding-bottom:0;
+    }
+    .month-tabs::-webkit-scrollbar { display:none; }
+    .month-tab {
+      padding:9px 20px; border-radius:10px 10px 0 0;
+      font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;
+      border:1px solid transparent; border-bottom:none;
+      color:var(--muted); background:transparent; transition:all .2s;
+      font-family:'Inter',sans-serif; position:relative; bottom:-1px;
+    }
+    .month-tab:hover { color:var(--text); background:rgba(255,255,255,.04); }
+    .month-tab.active {
+      color:#a5b4fc; background:var(--surface);
+      border-color:var(--border); border-bottom-color:var(--surface);
+    }
+    .month-tab-all { color:var(--muted); }
+
+    /* ─── STAT CARDS ────────────────────────────────── */
+    .stats-wrap {
+      padding:0 var(--P);
+      margin-top:24px;
+      display:flex; flex-direction:column; gap:14px;
+    }
+    .stats-row {
+      display:grid; gap:14px;
+      grid-template-columns:repeat(4,1fr);
+    }
+    .stat-card {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:16px; padding:18px 22px;
+      transition:transform .2s,box-shadow .2s;
+      position:relative; overflow:hidden;
+    }
+    .stat-card::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:2px;
+      border-radius:16px 16px 0 0;
+    }
+    .stat-card:nth-child(1)::before { background:linear-gradient(90deg,#7c6aff,#a78bfa); }
+    .stat-card:nth-child(2)::before { background:linear-gradient(90deg,#06d6a0,#34d399); }
+    .stat-card:nth-child(3)::before { background:linear-gradient(90deg,#ffd166,#fb923c); }
+    .stat-card:nth-child(4)::before { background:linear-gradient(90deg,#ff6b9d,#f472b6); }
+    .stat-card2:nth-child(1)::before { background:linear-gradient(90deg,#4cc9f0,#38bdf8); }
+    .stat-card2:nth-child(2)::before { background:linear-gradient(90deg,#e63946,#f87171); }
+    .stat-card2:nth-child(3)::before { background:linear-gradient(90deg,#2dc653,#4ade80); }
+    .stat-card2:nth-child(4)::before { background:linear-gradient(90deg,#b06dff,#c084fc); }
+    .stat-card:hover { transform:translateY(-2px); box-shadow:0 8px 32px rgba(0,0,0,.4); }
+    .stat-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:600; }
+    .stat-value { font-size:24px; font-weight:800; margin-top:6px; letter-spacing:-0.5px; }
+    .stat-sub { font-size:11px; color:var(--muted); margin-top:3px; }
+    .stat-card:nth-child(1) .stat-value { color:#a78bfa; }
+    .stat-card:nth-child(2) .stat-value { color:#34d399; }
+    .stat-card:nth-child(3) .stat-value { color:#fbbf24; }
+    .stat-card:nth-child(4) .stat-value { color:#f472b6; }
+    .stats-row2 .stat-card:nth-child(1) .stat-value { color:#38bdf8; }
+    .stats-row2 .stat-card:nth-child(2) .stat-value { color:#f87171; }
+    .stats-row2 .stat-card:nth-child(3) .stat-value { color:#4ade80; }
+    .stats-row2 .stat-card:nth-child(4) .stat-value { color:#c084fc; }
+    .stats-row2 .stat-card::before { background:none; }
+    .stats-row2 .stat-card:nth-child(1)::before { background:linear-gradient(90deg,#4cc9f0,#38bdf8); }
+    .stats-row2 .stat-card:nth-child(2)::before { background:linear-gradient(90deg,#e63946,#f87171); }
+    .stats-row2 .stat-card:nth-child(3)::before { background:linear-gradient(90deg,#2dc653,#4ade80); }
+    .stats-row2 .stat-card:nth-child(4)::before { background:linear-gradient(90deg,#b06dff,#c084fc); }
+
+    /* ─── CARD BREAKDOWN ────────────────────────────── */
+    .cards-section { padding:20px var(--P) 0; }
+    .cards-section h2 { font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; }
+    .cards-row { display:flex; gap:14px; flex-wrap:wrap; }
+    .credit-card {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:16px; padding:18px 22px; flex:1; min-width:200px;
+      position:relative; overflow:hidden; transition:transform .2s,box-shadow .2s;
+    }
+    .credit-card:hover { transform:translateY(-2px); box-shadow:0 8px 30px rgba(0,0,0,.35); }
+    .credit-card-glow {
+      position:absolute; top:-40px; right:-40px;
+      width:120px; height:120px; border-radius:50%;
+      opacity:.25; pointer-events:none;
+    }
+    .card-chip-display {
+      display:inline-flex; align-items:center; gap:6px;
+      border-radius:8px; padding:4px 10px; font-size:11px;
+      font-weight:700; margin-bottom:14px; letter-spacing:.5px;
+    }
+    .card-chip-dot { width:8px; height:8px; border-radius:50%; }
+    .card-company { font-size:16px; font-weight:800; margin-bottom:2px; }
+    .card-product { font-size:11px; color:var(--muted); margin-bottom:14px; }
+    .card-stats { display:flex; gap:20px; }
+    .card-stat-val { font-size:18px; font-weight:700; }
+    .card-stat-lbl { font-size:10px; color:var(--muted); margin-top:1px; }
+    .card-top-cat {
+      margin-top:10px; font-size:11px; color:var(--muted);
+      padding-top:10px; border-top:1px solid var(--border);
+    }
+    .card-top-cat span { font-weight:600; }
+
+    /* ─── CHARTS ────────────────────────────────────── */
+    .section { padding:20px var(--P) 0; }
+    .chart-card {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:20px; padding:24px 28px;
+    }
+    .chart-title { font-size:14px; font-weight:700; margin-bottom:3px; }
+    .chart-sub { font-size:11px; color:var(--muted); margin-bottom:20px; }
+    .charts-grid {
+      display:grid; grid-template-columns:1fr 1.7fr; gap:16px;
+    }
+
+    /* donut */
+    .donut-wrap { position:relative; max-width:240px; margin:0 auto; }
+    .donut-center {
+      position:absolute; top:50%; left:50%;
+      transform:translate(-50%,-50%);
+      text-align:center; pointer-events:none;
+    }
+    .donut-center-value { font-size:20px; font-weight:800; }
+    .donut-center-label { font-size:10px; color:var(--muted); margin-top:2px; }
+    .legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:16px; }
+    .legend-item {
+      display:flex; align-items:center; gap:7px; font-size:11px;
+      color:var(--muted); cursor:pointer; padding:5px 7px;
+      border-radius:8px; transition:background .15s;
+    }
+    .legend-item:hover { background:rgba(255,255,255,.04); color:var(--text); }
+    .legend-dot { width:9px; height:9px; border-radius:2px; flex-shrink:0; }
+    .legend-name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .legend-amt { font-size:10px; color:var(--text); font-weight:600; }
+
+    /* monthly trend (shown when 2+ months) */
+    #monthly-section { display:none; }
+
+    /* ─── FILTERS ───────────────────────────────────── */
+    .filters-bar {
+      display:flex; align-items:center; gap:10px;
+      padding:20px var(--P) 0; flex-wrap:wrap;
+    }
+    .filter-label { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.8px; }
+    .filter-btn {
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:20px; padding:6px 14px; font-size:11px; font-weight:500;
+      color:var(--muted); cursor:pointer; transition:all .2s;
+      font-family:'Inter',sans-serif;
+    }
+    .filter-btn:hover { color:var(--text); border-color:rgba(255,255,255,.15); }
+    .filter-btn.active {
+      background:rgba(124,106,255,.15); border-color:rgba(124,106,255,.45); color:#a5b4fc;
+    }
+    .date-range { display:flex; align-items:center; gap:8px; margin-left:auto; }
+    .date-input {
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:9px; padding:6px 11px; font-size:11px; color:var(--text);
+      font-family:'Inter',sans-serif; outline:none; transition:border-color .2s;
+    }
+    .date-input:focus { border-color:rgba(124,106,255,.5); }
+    .date-input::-webkit-calendar-picker-indicator { filter:invert(.65); cursor:pointer; }
+    .date-sep { color:var(--muted); font-size:11px; }
+
+    /* ─── TABLE ─────────────────────────────────────── */
+    .tx-table-wrap {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:20px; overflow:hidden;
+    }
+    .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; }
+    .section-header h2 { font-size:15px; font-weight:700; }
+    .tx-controls { display:flex; gap:8px; align-items:center; }
+    .tx-search {
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:9px; padding:7px 13px; font-size:12px; color:var(--text);
+      font-family:'Inter',sans-serif; outline:none; width:200px; transition:border-color .2s;
+    }
+    .tx-search:focus { border-color:rgba(124,106,255,.5); }
+    .tx-search::placeholder { color:var(--muted); }
+    table { width:100%; border-collapse:collapse; }
+    thead th {
+      padding:12px 18px; font-size:10px; font-weight:700; color:var(--muted);
+      text-transform:uppercase; letter-spacing:.9px; text-align:left;
+      background:var(--surface2); cursor:pointer; user-select:none; white-space:nowrap;
+    }
+    thead th:hover { color:var(--text); }
+    thead th .si { opacity:.35; margin-left:4px; font-size:10px; }
+    thead th.sorted .si { opacity:1; color:var(--accent); }
+    tbody tr { border-top:1px solid var(--border); transition:background .12s; }
+    tbody tr:hover { background:rgba(255,255,255,.02); }
+    tbody td { padding:12px 18px; font-size:12px; }
+    .cat-badge {
+      display:inline-flex; align-items:center; gap:5px;
+      background:rgba(255,255,255,.04); border-radius:20px;
+      padding:3px 9px; font-size:10px; font-weight:600; white-space:nowrap;
+    }
+    .cat-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+    .card-pill {
+      display:inline-flex; align-items:center; gap:5px;
+      border-radius:7px; padding:3px 8px; font-size:10px; font-weight:700;
+      white-space:nowrap;
+    }
+    .standing-badge {
+      display:inline-block; background:rgba(255,149,0,.12); border:1px solid rgba(255,149,0,.25);
+      color:#fb923c; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:700;
+      letter-spacing:.5px;
+    }
+    .no-results { text-align:center; padding:48px; color:var(--muted); font-size:13px; }
+
+    /* ─── TOAST ─────────────────────────────────────── */
+    .toast {
+      position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(80px);
+      background:#1e2340; border:1px solid rgba(124,106,255,.4); border-radius:12px;
+      padding:12px 22px; font-size:13px; font-weight:500; color:var(--text);
+      box-shadow:0 8px 30px rgba(0,0,0,.5); z-index:999; opacity:0;
+      transition:all .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+    /* ─── RESPONSIVE ────────────────────────────────── */
+    @media (max-width:1000px) {
+      .stats-row { grid-template-columns:repeat(2,1fr); }
+      .charts-grid { grid-template-columns:1fr; }
+    }
+    @media (max-width:700px) {
+      :root { --P:18px; }
+      .stats-row { grid-template-columns:1fr 1fr; }
+      .stat-value { font-size:20px; }
+      .cards-row { flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── HEADER ───────────────────────────────────────── -->
+<div class="header">
+  <div class="header-row1">
+    <div>
+      <h1>Expense Dashboard</h1>
+      <div class="header-subtitle" id="header-subtitle">Max Credit Cards · Israel</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-load" onclick="document.getElementById('file-input').click()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+        </svg>
+        Load Statement
+      </button>
+      <button class="btn-load" id="btn-clear" onclick="clearData()" style="background:rgba(230,57,70,.12);border-color:rgba(230,57,70,.3);color:#f87171;display:none">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6M10 11v6M14 11v6M9 6V4h6v2"/>
+        </svg>
+        Clear All
+      </button>
+      <input type="file" id="file-input" accept=".csv" multiple />
+    </div>
+  </div>
+  <div class="month-tabs" id="month-tabs"></div>
+</div>
+
+<!-- ─── STATS ────────────────────────────────────────── -->
+<div class="stats-wrap">
+  <div class="stats-row" id="stats-row1">
+    <div class="stat-card">
+      <div class="stat-label">Total Spent</div>
+      <div class="stat-value" id="s-total">—</div>
+      <div class="stat-sub" id="s-period">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg per Transaction</div>
+      <div class="stat-value" id="s-avg-tx">—</div>
+      <div class="stat-sub" id="s-tx-count">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Daily Spend</div>
+      <div class="stat-value" id="s-avg-day">—</div>
+      <div class="stat-sub" id="s-days">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Biggest Purchase</div>
+      <div class="stat-value" id="s-biggest">—</div>
+      <div class="stat-sub" id="s-biggest-name">—</div>
+    </div>
+  </div>
+  <div class="stats-row stats-row2">
+    <div class="stat-card">
+      <div class="stat-label">Standing Orders</div>
+      <div class="stat-value" id="s-standing">—</div>
+      <div class="stat-sub" id="s-standing-count">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Top Category</div>
+      <div class="stat-value" id="s-top-cat">—</div>
+      <div class="stat-sub" id="s-top-cat-pct">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Unique Merchants</div>
+      <div class="stat-value" id="s-merchants">—</div>
+      <div class="stat-sub" id="s-top-merchant">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Busiest Day</div>
+      <div class="stat-value" id="s-busiest">—</div>
+      <div class="stat-sub" id="s-busiest-amt">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── CARD BREAKDOWN ───────────────────────────────── -->
+<div class="cards-section">
+  <h2>Credit Cards</h2>
+  <div class="cards-row" id="cards-row"></div>
+</div>
+
+<!-- ─── CHARTS ROW ───────────────────────────────────── -->
+<div class="section">
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Category Breakdown</div>
+      <div class="chart-sub">Hover to explore — click legend to filter</div>
+      <div class="donut-wrap">
+        <canvas id="donutChart"></canvas>
+        <div class="donut-center">
+          <div class="donut-center-value" id="donut-val">₪0</div>
+          <div class="donut-center-label" id="donut-lbl">total</div>
+        </div>
+      </div>
+      <div class="legend-grid" id="donut-legend"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Daily Spending</div>
+      <div class="chart-sub">Stacked by category — hover for breakdown</div>
+      <canvas id="barChart" height="260"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ─── WEEKLY ────────────────────────────────────────── -->
+<div class="section">
+  <div class="chart-card">
+    <div class="chart-title">Weekly Summary</div>
+    <div class="chart-sub">Spending totals per week — hover for detail</div>
+    <canvas id="weeklyChart" height="110"></canvas>
+  </div>
+</div>
+
+<!-- ─── MONTHLY TREND (shown when 2+ months) ─────────── -->
+<div class="section" id="monthly-section">
+  <div class="chart-card">
+    <div class="chart-title">Month-over-Month</div>
+    <div class="chart-sub">Total spending across all loaded months</div>
+    <canvas id="monthlyChart" height="110"></canvas>
+  </div>
+</div>
+
+<!-- ─── FILTERS ───────────────────────────────────────── -->
+<div class="filters-bar">
+  <span class="filter-label">Category:</span>
+  <button class="filter-btn active" data-cat="all" onclick="filterByCat('all')">All</button>
+  <div id="cat-btns" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+  <div class="date-range">
+    <span class="date-sep" style="color:var(--muted);font-size:11px;">From</span>
+    <input type="date" class="date-input" id="date-from" />
+    <span class="date-sep">→</span>
+    <input type="date" class="date-input" id="date-to" />
+  </div>
+</div>
+
+<!-- ─── TRANSACTIONS ──────────────────────────────────── -->
+<div class="section">
+  <div class="section-header">
+    <h2>Transactions <span id="tx-label" style="font-size:12px;color:var(--muted);font-weight:400;"></span></h2>
+    <div class="tx-controls">
+      <input type="text" class="tx-search" id="tx-search" placeholder="Search merchant..." />
+    </div>
+  </div>
+  <div class="tx-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('date')">Date <span class="si">↕</span></th>
+          <th onclick="sortBy('merchant')">Merchant <span class="si">↕</span></th>
+          <th onclick="sortBy('category')">Category <span class="si">↕</span></th>
+          <th onclick="sortBy('amount')">Amount <span class="si">↕</span></th>
+          <th>Card</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody id="tx-tbody"></tbody>
+    </table>
+    <div class="no-results" id="no-results" style="display:none">No transactions match your filters.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  CATEGORY CONFIG
+// ══════════════════════════════════════════════════════════════
+const CAT_MAP = {
+  "אופנה":                 { en:"Fashion",           color:"#ff6b9d" },
+  "מזון וצריכה":            { en:"Food & Grocery",    color:"#ffd166" },
+  "מסעדות, קפה וברים":     { en:"Dining Out",        color:"#ff8c42" },
+  "תחבורה ורכבים":         { en:"Transport",         color:"#06d6a0" },
+  "דלק, חשמל וגז":         { en:"Fuel & Energy",     color:"#4cc9f0" },
+  "שירותי תקשורת":         { en:"Telecom",           color:"#b06dff" },
+  "ביטוח":                  { en:"Insurance",         color:"#e63946" },
+  "רפואה ובתי מרקחת":      { en:"Medical",           color:"#2dc653" },
+  "עיצוב הבית":             { en:"Home & Furniture",  color:"#f4a261" },
+  "קוסמטיקה וטיפוח":       { en:"Beauty & Care",     color:"#ff85ea" },
+  "העברת כספים":            { en:"Transfers",         color:"#4db8ff" },
+  "שונות":                  { en:"Miscellaneous",     color:"#8892b0" },
+};
+function ci(heb) { return CAT_MAP[heb] || { en: heb, color:"#8892b0" }; }
+
+// ══════════════════════════════════════════════════════════════
+//  CARD CONFIG  (populated from CSV headers + hardcoded seed)
+// ══════════════════════════════════════════════════════════════
+const CARD_REGISTRY = {
+  "1712": { company:"Max", product:"Executive", color:"#7c6aff" },
+  "0496": { company:"Max", product:"Executive", color:"#06d6a0" },
+  "8029": { company:"Max", product:"Premium",   color:"#ffd166" },
+};
+function cardInfo(last4) {
+  return CARD_REGISTRY[last4] || { company:"Max", product:"Card", color:"#8892b0" };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  LOCALSTORAGE  persistence
+// ══════════════════════════════════════════════════════════════
+const LS_KEY = 'expense_dashboard_v1';
+
+function saveToStorage() {
+  // Store raw tuples (no Date objects — not serialisable)
+  const rows = allTx.map(t=>[t.dateStr, t.merchant, t.categoryHeb, t.card, t.amount, t.isStanding]);
+  localStorage.setItem(LS_KEY, JSON.stringify(rows));
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw).map(makeTx);
+  } catch(e) { return []; }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════════
+let allTx = [];
+let selectedMonth = null;  // "YYYY-MM" or null = all
+let activeCat = 'all';
+let dateFrom = null, dateTo = null;
+let sortKey = 'date', sortDir = 1;
+let searchQ = '';
+
+// ══════════════════════════════════════════════════════════════
+//  DATE HELPERS
+// ══════════════════════════════════════════════════════════════
+function parseDate(s) {
+  const [d,m,y] = s.split('-');
+  return new Date(+y, +m-1, +d);
+}
+function monthKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
+}
+function monthLabel(key) {
+  const [y,m] = key.split('-');
+  return new Date(+y,+m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+}
+
+// ══════════════════════════════════════════════════════════════
+//  BUILD TX OBJECT
+// ══════════════════════════════════════════════════════════════
+function makeTx([dateStr, merchant, categoryHeb, card, amount, isStanding]) {
+  const date = parseDate(dateStr);
+  const info = ci(categoryHeb);
+  return { date, dateStr, merchant, categoryHeb, category:info.en, color:info.color, card, amount, isStanding: !!isStanding };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  FILTER
+// ══════════════════════════════════════════════════════════════
+function filtered() {
+  return allTx.filter(t => {
+    if (selectedMonth && monthKey(t.date) !== selectedMonth) return false;
+    if (activeCat !== 'all' && t.categoryHeb !== activeCat) return false;
+    if (dateFrom && t.date < dateFrom) return false;
+    if (dateTo   && t.date > dateTo)   return false;
+    if (searchQ) {
+      const q = searchQ.toLowerCase();
+      if (!t.merchant.toLowerCase().includes(q) && !t.category.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+//  FORMAT
+// ══════════════════════════════════════════════════════════════
+const fmt  = n => '₪' + Math.round(n).toLocaleString('en-US');
+const fmtD = n => '₪' + n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtDate = d => d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+const fmtShortDate = d => d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+
+// ══════════════════════════════════════════════════════════════
+//  CHARTS
+// ══════════════════════════════════════════════════════════════
+let donutCh, barCh, weeklyCh, monthlyCh;
+const TOOLTIP_STYLE = {
+  backgroundColor:'#1a1f3a', borderColor:'rgba(255,255,255,.1)',
+  borderWidth:1, padding:13,
+  titleFont:{size:12,weight:'600'}, bodyFont:{size:11},
+};
+
+function buildCharts(data) {
+  const total = data.reduce((s,t)=>s+t.amount,0);
+
+  // ── Category totals ────────────────────────────────────────
+  const catTotals = {};
+  data.forEach(t=>{ catTotals[t.categoryHeb]=(catTotals[t.categoryHeb]||0)+t.amount; });
+  const sortedCats = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
+  const catKeys    = sortedCats.map(([k])=>k);
+  const catLabels  = sortedCats.map(([k])=>ci(k).en);
+  const catAmounts = sortedCats.map(([,v])=>v);
+  const catColors  = sortedCats.map(([k])=>ci(k).color);
+
+  // ── DONUT ──────────────────────────────────────────────────
+  if (donutCh) donutCh.destroy();
+  document.getElementById('donut-val').textContent = fmt(total);
+  document.getElementById('donut-lbl').textContent = 'total';
+  donutCh = new Chart(document.getElementById('donutChart'), {
+    type:'doughnut',
+    data:{ labels:catLabels, datasets:[{
+      data:catAmounts, backgroundColor:catColors,
+      borderColor:'#0f1224', borderWidth:3,
+      hoverBorderWidth:0, hoverOffset:10,
+    }]},
+    options:{
+      cutout:'68%',
+      plugins:{
+        legend:{display:false}, datalabels:{display:false},
+        tooltip:{ ...TOOLTIP_STYLE, callbacks:{
+          label: ctx=>{
+            const pct=((ctx.parsed/total)*100).toFixed(1);
+            return `  ${fmtD(ctx.parsed)}  (${pct}%)`;
+          }
+        }}
+      },
+      animation:{duration:600},
+      onHover(e,els) {
+        if (els.length) {
+          const i=els[0].index;
+          document.getElementById('donut-val').textContent = fmt(catAmounts[i]);
+          document.getElementById('donut-lbl').textContent = catLabels[i];
+        } else {
+          document.getElementById('donut-val').textContent = fmt(total);
+          document.getElementById('donut-lbl').textContent = 'total';
+        }
+      }
+    }
+  });
+
+  // Legend
+  const legendEl = document.getElementById('donut-legend');
+  legendEl.innerHTML = sortedCats.map(([k,v])=>`
+    <div class="legend-item" onclick="filterByCat('${k.replace(/'/g,'\\\'')}')" >
+      <span class="legend-dot" style="background:${ci(k).color}"></span>
+      <span class="legend-name">${ci(k).en}</span>
+      <span class="legend-amt">${fmt(v)}</span>
+    </div>`).join('');
+
+  // ── DAILY BAR ──────────────────────────────────────────────
+  const dayMap = {};
+  data.forEach(t=>{ dayMap[t.dateStr]=(dayMap[t.dateStr]||0)+t.amount; });
+  const days = Object.keys(dayMap).sort();
+
+  // dynamic day label based on month
+  const dayLabels = days.map(ds=>{
+    const [dd,mm,yy]=ds.split('-');
+    const mo=new Date(+yy,+mm-1,1).toLocaleDateString('en-GB',{month:'short'});
+    return `${dd} ${mo}`;
+  });
+
+  const stackDs = catKeys.map(k=>({
+    label:ci(k).en,
+    data:days.map(d=>data.filter(t=>t.dateStr===d&&t.categoryHeb===k).reduce((s,t)=>s+t.amount,0)),
+    backgroundColor:ci(k).color+'bb', borderWidth:0, borderRadius:3,
+  }));
+
+  if (barCh) barCh.destroy();
+  barCh = new Chart(document.getElementById('barChart'),{
+    type:'bar', data:{labels:dayLabels,datasets:stackDs},
+    options:{
+      responsive:true,
+      scales:{
+        x:{stacked:true, grid:{color:'rgba(255,255,255,.025)'}, ticks:{color:'#7a85a3',font:{size:10}}},
+        y:{stacked:true, grid:{color:'rgba(255,255,255,.03)'},
+           ticks:{color:'#7a85a3',font:{size:10},callback:v=>v>=1000?'₪'+(v/1000).toFixed(1)+'k':'₪'+v}},
+      },
+      plugins:{
+        legend:{display:false}, datalabels:{display:false},
+        tooltip:{...TOOLTIP_STYLE, mode:'index', callbacks:{
+          label:ctx=>ctx.parsed.y?`  ${ctx.dataset.label}: ${fmtD(ctx.parsed.y)}`:null,
+          footer:items=>`Total: ${fmtD(items.reduce((s,i)=>s+i.parsed.y,0))}`,
+          footerFont:{size:12,weight:'700'},
+        }}
+      },
+      animation:{duration:500},
+    }
+  });
+
+  // ── WEEKLY BAR ─────────────────────────────────────────────
+  // Build weeks based on the actual data range
+  const monthsInData = [...new Set(data.map(t=>monthKey(t.date)))].sort();
+  let weekLabels=[], weekBuckets=[];
+
+  if (monthsInData.length === 1) {
+    // single month: calendar weeks
+    const [y,m] = monthsInData[0].split('-');
+    const daysInMonth = new Date(+y,+m,0).getDate();
+    const splits = [[1,7],[8,14],[15,21],[22,daysInMonth]];
+    weekLabels = splits.map(([s,e])=>`${s}–${e} ${new Date(+y,+m-1,1).toLocaleDateString('en-GB',{month:'short'})}`);
+    weekBuckets = splits.map(([s,e])=>data.filter(t=>t.date.getDate()>=s&&t.date.getDate()<=e));
+  } else {
+    // multiple months: one bucket per month
+    weekLabels = monthsInData.map(mk=>monthLabel(mk));
+    weekBuckets = monthsInData.map(mk=>data.filter(t=>monthKey(t.date)===mk));
+  }
+
+  const weekDs = catKeys.map(k=>({
+    label:ci(k).en,
+    data:weekBuckets.map(bucket=>bucket.filter(t=>t.categoryHeb===k).reduce((s,t)=>s+t.amount,0)),
+    backgroundColor:ci(k).color+'bb', borderWidth:0, borderRadius:5,
+  }));
+
+  if (weeklyCh) weeklyCh.destroy();
+  weeklyCh = new Chart(document.getElementById('weeklyChart'),{
+    type:'bar', data:{labels:weekLabels,datasets:weekDs},
+    options:{
+      responsive:true,
+      scales:{
+        x:{stacked:true, grid:{color:'rgba(255,255,255,.025)'}, ticks:{color:'#7a85a3',font:{size:11,weight:'500'}}},
+        y:{stacked:true, grid:{color:'rgba(255,255,255,.03)'},
+           ticks:{color:'#7a85a3',font:{size:10},callback:v=>v>=1000?'₪'+(v/1000).toFixed(1)+'k':'₪'+v}},
+      },
+      plugins:{
+        legend:{display:false}, datalabels:{display:false},
+        tooltip:{...TOOLTIP_STYLE, mode:'index', callbacks:{
+          label:ctx=>ctx.parsed.y?`  ${ctx.dataset.label}: ${fmtD(ctx.parsed.y)}`:null,
+          footer:items=>`Total: ${fmtD(items.reduce((s,i)=>s+i.parsed.y,0))}`,
+          footerFont:{size:13,weight:'700'},
+        }}
+      },
+      animation:{duration:500},
+    }
+  });
+
+  // ── MONTHLY TREND (multi-month) ────────────────────────────
+  const allMonths = [...new Set(allTx.map(t=>monthKey(t.date)))].sort();
+  const monthSec = document.getElementById('monthly-section');
+  if (allMonths.length >= 2) {
+    monthSec.style.display = '';
+    const mLabels = allMonths.map(monthLabel);
+    const mDs = catKeys.map(k=>({
+      label:ci(k).en,
+      data:allMonths.map(mk=>allTx.filter(t=>monthKey(t.date)===mk&&t.categoryHeb===k).reduce((s,t)=>s+t.amount,0)),
+      backgroundColor:ci(k).color+'aa', borderWidth:0, borderRadius:4,
+    }));
+    if (monthlyCh) monthlyCh.destroy();
+    monthlyCh = new Chart(document.getElementById('monthlyChart'),{
+      type:'bar', data:{labels:mLabels,datasets:mDs},
+      options:{
+        responsive:true,
+        scales:{
+          x:{stacked:true, grid:{color:'rgba(255,255,255,.025)'}, ticks:{color:'#7a85a3',font:{size:12}}},
+          y:{stacked:true, grid:{color:'rgba(255,255,255,.03)'},
+             ticks:{color:'#7a85a3',font:{size:10},callback:v=>v>=1000?'₪'+(v/1000).toFixed(1)+'k':'₪'+v}},
+        },
+        plugins:{
+          legend:{display:false}, datalabels:{display:false},
+          tooltip:{...TOOLTIP_STYLE, mode:'index', callbacks:{
+            label:ctx=>ctx.parsed.y?`  ${ctx.dataset.label}: ${fmtD(ctx.parsed.y)}`:null,
+            footer:items=>`Month total: ${fmtD(items.reduce((s,i)=>s+i.parsed.y,0))}`,
+            footerFont:{size:13,weight:'700'},
+          }}
+        },
+        animation:{duration:500},
+      }
+    });
+  } else {
+    monthSec.style.display = 'none';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  STATS
+// ══════════════════════════════════════════════════════════════
+function updateStats(data) {
+  const total  = data.reduce((s,t)=>s+t.amount, 0);
+  const count  = data.length;
+  const dates  = data.map(t=>t.date);
+  const minD   = new Date(Math.min(...dates));
+  const maxD   = new Date(Math.max(...dates));
+  const daySpan = Math.max(1, Math.round((maxD-minD)/86400000)+1);
+
+  // Row 1
+  setText('s-total', fmt(total));
+  setText('s-period', `${fmtDate(minD)} — ${fmtDate(maxD)}`);
+  setText('s-avg-tx', fmt(count ? total/count : 0));
+  setText('s-tx-count', `across ${count} transaction${count!==1?'s':''}`);
+  setText('s-avg-day', fmt(total/daySpan));
+  setText('s-days', `over ${daySpan} day${daySpan!==1?'s':''}`);
+  const biggest = data.slice().sort((a,b)=>b.amount-a.amount)[0];
+  setText('s-biggest', biggest ? fmt(biggest.amount) : '—');
+  setText('s-biggest-name', biggest ? biggest.merchant : '—');
+
+  // Row 2 – standing orders
+  const standing = data.filter(t=>t.isStanding);
+  const standTotal = standing.reduce((s,t)=>s+t.amount,0);
+  setText('s-standing', fmt(standTotal));
+  setText('s-standing-count', `${standing.length} recurring charge${standing.length!==1?'s':''}`);
+
+  // Top category
+  const catT = {};
+  data.forEach(t=>{catT[t.categoryHeb]=(catT[t.categoryHeb]||0)+t.amount;});
+  const [topKey, topAmt] = Object.entries(catT).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+  setText('s-top-cat', ci(topKey).en);
+  setText('s-top-cat-pct', `${fmt(topAmt)}  ·  ${total?(topAmt/total*100).toFixed(1):0}% of total`);
+
+  // Unique merchants
+  const merchants = {};
+  data.forEach(t=>{merchants[t.merchant]=(merchants[t.merchant]||0)+1;});
+  const topMerchant = Object.entries(merchants).sort((a,b)=>b[1]-a[1])[0];
+  setText('s-merchants', Object.keys(merchants).length);
+  setText('s-top-merchant', topMerchant ? `Most: ${topMerchant[0]} (${topMerchant[1]}×)` : '—');
+
+  // Busiest day
+  const dayTotals = {};
+  data.forEach(t=>{
+    const k=t.dateStr; dayTotals[k]=(dayTotals[k]||0)+t.amount;
+  });
+  const busiestEntry = Object.entries(dayTotals).sort((a,b)=>b[1]-a[1])[0];
+  if (busiestEntry) {
+    const [ds,amt] = busiestEntry;
+    setText('s-busiest', fmtShortDate(parseDate(ds)));
+    setText('s-busiest-amt', `${fmt(amt)} spent`);
+  }
+
+  // Header subtitle
+  const loadedMonths = [...new Set(allTx.map(t=>monthKey(t.date)))];
+  setText('header-subtitle', `Max Credit Cards · ${loadedMonths.length} month${loadedMonths.length!==1?'s':''} loaded`);
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CARD BREAKDOWN
+// ══════════════════════════════════════════════════════════════
+function renderCards(data) {
+  const cardTotals = {}, cardCounts = {}, cardCats = {};
+  data.forEach(t=>{
+    cardTotals[t.card]=(cardTotals[t.card]||0)+t.amount;
+    cardCounts[t.card]=(cardCounts[t.card]||0)+1;
+    if (!cardCats[t.card]) cardCats[t.card]={};
+    cardCats[t.card][t.categoryHeb]=(cardCats[t.card][t.categoryHeb]||0)+t.amount;
+  });
+  const cards = Object.keys(cardTotals).sort();
+  const el = document.getElementById('cards-row');
+  el.innerHTML = cards.map(c=>{
+    const info = cardInfo(c);
+    const topCatEntry = Object.entries(cardCats[c]||{}).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+    const topCatName = ci(topCatEntry[0]).en;
+    return `
+    <div class="credit-card">
+      <div class="credit-card-glow" style="background:radial-gradient(circle,${info.color},transparent)"></div>
+      <div class="card-chip-display" style="background:${info.color}20;border:1px solid ${info.color}40;color:${info.color}">
+        <span class="card-chip-dot" style="background:${info.color}"></span>
+        ···${c}
+      </div>
+      <div class="card-company" style="color:${info.color}">${info.company}</div>
+      <div class="card-product">${info.product}</div>
+      <div class="card-stats">
+        <div>
+          <div class="card-stat-val" style="color:${info.color}">${fmt(cardTotals[c])}</div>
+          <div class="card-stat-lbl">Total spent</div>
+        </div>
+        <div>
+          <div class="card-stat-val" style="color:var(--text)">${cardCounts[c]}</div>
+          <div class="card-stat-lbl">Transactions</div>
+        </div>
+      </div>
+      <div class="card-top-cat">Top: <span style="color:${ci(topCatEntry[0]).color}">${topCatName}</span> · ${fmt(topCatEntry[1])}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MONTH TABS
+// ══════════════════════════════════════════════════════════════
+function renderMonthTabs() {
+  const months = [...new Set(allTx.map(t=>monthKey(t.date)))].sort();
+  const el = document.getElementById('month-tabs');
+  let html = `<button class="month-tab month-tab-all ${!selectedMonth?'active':''}" onclick="selectMonth(null)">All Months</button>`;
+  months.forEach(mk=>{
+    html += `<button class="month-tab ${selectedMonth===mk?'active':''}" onclick="selectMonth('${mk}')">${monthLabel(mk)}</button>`;
+  });
+  el.innerHTML = html;
+}
+
+function selectMonth(mk) {
+  selectedMonth = mk;
+  // reset date range to match the month
+  if (mk) {
+    const [y,m] = mk.split('-');
+    const first = new Date(+y,+m-1,1);
+    const last  = new Date(+y,+m,0);
+    dateFrom = first; dateTo = last;
+    document.getElementById('date-from').value = first.toISOString().split('T')[0];
+    document.getElementById('date-to').value   = last.toISOString().split('T')[0];
+  }
+  renderMonthTabs();
+  render();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  TABLE
+// ══════════════════════════════════════════════════════════════
+function renderTable(data) {
+  const sorted = [...data].sort((a,b)=>{
+    let va=a[sortKey], vb=b[sortKey];
+    if (sortKey==='date') {va=a.date.getTime(); vb=b.date.getTime();}
+    if (typeof va==='string') return sortDir*va.localeCompare(vb);
+    return sortDir*(va-vb);
+  });
+  setText('tx-label', `(${sorted.length} shown)`);
+  const tbody = document.getElementById('tx-tbody');
+  const noRes = document.getElementById('no-results');
+  if (!sorted.length) { tbody.innerHTML=''; noRes.style.display=''; return; }
+  noRes.style.display='none';
+  const ci_card = c => cardInfo(c);
+  tbody.innerHTML = sorted.map(t=>{
+    const card = ci_card(t.card);
+    return `<tr>
+      <td style="color:var(--muted);white-space:nowrap">${fmtDate(t.date)}</td>
+      <td style="font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.merchant}</td>
+      <td><span class="cat-badge"><span class="cat-dot" style="background:${t.color}"></span>${t.category}</span></td>
+      <td style="font-weight:700;color:${t.color};font-variant-numeric:tabular-nums">${fmtD(t.amount)}</td>
+      <td>
+        <span class="card-pill" style="background:${card.color}18;border:1px solid ${card.color}35;color:${card.color}">
+          ···${t.card} ${card.product}
+        </span>
+      </td>
+      <td>${t.isStanding?'<span class="standing-badge">RECURRING</span>':''}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Sort ─────────────────────────────────────────────────────
+function sortBy(key) {
+  if (sortKey===key) sortDir*=-1; else {sortKey=key;sortDir=1;}
+  document.querySelectorAll('thead th').forEach(th=>th.classList.remove('sorted'));
+  ['date','merchant','category','amount'].forEach((k,i)=>{ if(k===key) document.querySelectorAll('thead th')[i].classList.add('sorted'); });
+  render();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CATEGORY FILTER BUTTONS
+// ══════════════════════════════════════════════════════════════
+function buildCatBtns() {
+  const cats = [...new Set(allTx.map(t=>t.categoryHeb))];
+  document.getElementById('cat-btns').innerHTML = cats.map(c=>`
+    <button class="filter-btn" data-cat="${c}" onclick="filterByCat('${c.replace(/'/g,'\\\'')}')">
+      ${ci(c).en}
+    </button>`).join('');
+}
+
+function filterByCat(cat) {
+  activeCat = activeCat===cat ? 'all' : cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.cat===activeCat || (activeCat==='all'&&b.dataset.cat==='all'));
+  });
+  render();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════════════════════
+function render() {
+  const data = filtered();
+  if (!data.length) {
+    updateStats([]);
+    renderCards([]);
+    renderTable([]);
+    return;
+  }
+  updateStats(data);
+  buildCharts(data);
+  renderCards(data);
+  renderTable(data);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CSV PARSER  (Max statement format)
+// ══════════════════════════════════════════════════════════════
+function parseCSVLine(line) {
+  const fields=[]; let cur='', inQ=false;
+  for (let i=0;i<line.length;i++) {
+    const ch=line[i];
+    if (ch==='"') { if(inQ&&line[i+1]==='"'){cur+='"';i++;} else inQ=!inQ; }
+    else if (ch===','&&!inQ) { fields.push(cur.trim()); cur=''; }
+    else cur+=ch;
+  }
+  fields.push(cur.trim()); return fields;
+}
+
+function parseMaxCSV(text) {
+  const lines = text.replace(/^\uFEFF/,'').split(/\r?\n/);
+  // Extract card registry from line 2
+  const cardLine = (lines[1]||'').replace(/"/g,'');
+  cardLine.split(',').forEach(part=>{
+    const m=part.trim().match(/^(\d{4})[- ](.+)$/);
+    if (m && !CARD_REGISTRY[m[1]]) {
+      const prod = m[2].trim();
+      CARD_REGISTRY[m[1]] = {
+        company:'Max',
+        product: prod.charAt(0).toUpperCase()+prod.slice(1),
+        color: ['#7c6aff','#06d6a0','#ffd166','#ff6b9d'][Object.keys(CARD_REGISTRY).length%4]
+      };
+    }
+  });
+
+  // Find header row
+  let dataStart=-1;
+  for (let i=0;i<lines.length;i++) {
+    if (lines[i].includes('תאריך עסקה')) {dataStart=i+1; break;}
+  }
+  if (dataStart===-1) return [];
+
+  const txs=[];
+  for (let i=dataStart;i<lines.length;i++) {
+    const line=lines[i].trim();
+    if (!line) break;
+    if (line.startsWith('סך')) break;
+    const f=parseCSVLine(line);
+    if (f.length<6) continue;
+    const dateStr=f[0].trim();
+    if (!/^\d{2}-\d{2}-\d{4}$/.test(dateStr)) continue;
+    const merchant=f[1].trim(), categoryHeb=f[2].trim(), card=f[3].trim();
+    const amount=parseFloat(f[5])||0;
+    const notes=(f[10]||'').trim();
+    const isStanding=notes.includes('הוראת קבע');
+    if (!merchant||!amount) continue;
+    txs.push([dateStr, merchant, categoryHeb, card, amount, isStanding]);
+  }
+  return txs;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  LOAD FILE
+// ══════════════════════════════════════════════════════════════
+function decodeBuffer(buffer) {
+  const bytes = new Uint8Array(buffer);
+  // UTF-8 BOM (EF BB BF)
+  if (bytes[0]===0xEF && bytes[1]===0xBB && bytes[2]===0xBF)
+    return new TextDecoder('utf-8').decode(buffer);
+  // UTF-16 LE BOM (FF FE)
+  if (bytes[0]===0xFF && bytes[1]===0xFE)
+    return new TextDecoder('utf-16le').decode(buffer);
+  // Try UTF-8 — if it contains Hebrew (U+05xx) it's valid UTF-8
+  const utf8 = new TextDecoder('utf-8').decode(buffer);
+  if (/[\u0590-\u05FF]/.test(utf8)) return utf8;
+  // Fallback: Windows-1255 (legacy Hebrew encoding)
+  try { return new TextDecoder('windows-1255').decode(buffer); } catch(_) {}
+  // Last resort: latin-1 passthrough
+  return new TextDecoder('iso-8859-1').decode(buffer);
+}
+
+function loadFiles(files) {
+  Array.from(files).forEach(file=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      let text;
+      try { text = decodeBuffer(e.target.result); }
+      catch(err) { toast(`⚠ Could not read ${file.name}: ${err.message}`); return; }
+
+      // DEBUG: log first 300 chars and line count to console
+      console.log('--- FILE DEBUG ---');
+      console.log('First 300 chars:', JSON.stringify(text.slice(0,300)));
+      const debugLines = text.split(/\r?\n/);
+      console.log('Total lines:', debugLines.length);
+      debugLines.slice(0,8).forEach((l,i)=>console.log(`Line ${i}:`, JSON.stringify(l)));
+
+      const rawRows=parseMaxCSV(text);
+      console.log('Parsed rows:', rawRows.length, rawRows.slice(0,3));
+      if (!rawRows.length) {
+        toast(`⚠ No transactions found — open DevTools console (F12) for details`);
+        return;
+      }
+      const newTxs=rawRows.map(makeTx);
+      const existingKeys=new Set(allTx.map(t=>`${t.dateStr}|${t.merchant}|${t.amount}`));
+      const added=newTxs.filter(t=>!existingKeys.has(`${t.dateStr}|${t.merchant}|${t.amount}`));
+      allTx=[...allTx,...added];
+      buildCatBtns();
+      renderMonthTabs();
+      render();
+      showEmptyState(false);
+      document.getElementById('btn-clear').style.display='';
+      if (confirm(`✓ ${added.length} transactions loaded from ${file.name}.\n\nSave to browser so data persists after refresh?`)) {
+        saveToStorage();
+        toast('✓ Data saved to browser storage');
+      } else {
+        toast(`✓ ${added.length} transactions loaded (not saved)`);
+      }
+    };
+    reader.onerror=()=>toast(`⚠ Failed to read ${file.name}`);
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════════════
+function toast(msg) {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 3000);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════════
+Chart.register(ChartDataLabels);
+
+// ── Empty state ───────────────────────────────────────────────
+function showEmptyState(show) {
+  let el = document.getElementById('empty-state');
+  if (show && !el) {
+    el = document.createElement('div');
+    el.id = 'empty-state';
+    el.style.cssText = `
+      position:fixed; inset:0; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:20px;
+      background:rgba(8,10,20,.92); z-index:100; backdrop-filter:blur(4px);
+    `;
+    el.innerHTML = `
+      <svg width="56" height="56" fill="none" stroke="#7c6aff" stroke-width="1.5" viewBox="0 0 24 24">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+      </svg>
+      <div style="text-align:center">
+        <div style="font-size:20px;font-weight:800;color:#e8eaf6;margin-bottom:8px">No data loaded yet</div>
+        <div style="font-size:13px;color:#7a85a3;max-width:320px;line-height:1.6">
+          Load your Max credit card CSV statements to get started.<br>
+          Your data will be saved in the browser and persist across refreshes.
+        </div>
+      </div>
+      <button onclick="document.getElementById('file-input').click()" style="
+        background:rgba(124,106,255,.2); border:1px solid rgba(124,106,255,.5);
+        border-radius:12px; padding:12px 28px; font-size:14px; font-weight:700;
+        color:#a5b4fc; cursor:pointer; font-family:Inter,sans-serif; transition:all .2s;
+      ">Load Statement</button>
+    `;
+    document.body.appendChild(el);
+  } else if (!show && el) {
+    el.remove();
+  }
+}
+
+// ── Clear all data ────────────────────────────────────────────
+function clearData() {
+  if (!confirm('Clear all loaded data? This cannot be undone.')) return;
+  allTx = [];
+  localStorage.removeItem(LS_KEY);
+  selectedMonth = null;
+  activeCat = 'all';
+  dateFrom = null; dateTo = null;
+  searchQ = '';
+  buildCatBtns();
+  renderMonthTabs();
+  document.getElementById('btn-clear').style.display = 'none';
+  showEmptyState(true);
+}
+
+function init() {
+  // Restore from localStorage
+  allTx = loadFromStorage();
+
+  document.getElementById('date-from').addEventListener('change',e=>{
+    dateFrom=e.target.value?new Date(e.target.value):null; render();
+  });
+  document.getElementById('date-to').addEventListener('change',e=>{
+    dateTo=e.target.value?new Date(e.target.value+'T23:59:59'):null; render();
+  });
+  document.getElementById('tx-search').addEventListener('input',e=>{
+    searchQ=e.target.value.trim(); render();
+  });
+  document.getElementById('file-input').addEventListener('change',e=>{
+    if (e.target.files.length) { loadFiles(e.target.files); e.target.value=''; }
+  });
+
+  if (!allTx.length) {
+    showEmptyState(true);
+    return;
+  }
+
+  // Set date range to span all data
+  const allDates = allTx.map(t=>t.date);
+  const minDate  = new Date(Math.min(...allDates));
+  const maxDate  = new Date(Math.max(...allDates));
+  dateFrom=minDate; dateTo=maxDate;
+  document.getElementById('date-from').value=minDate.toISOString().split('T')[0];
+  document.getElementById('date-to').value  =maxDate.toISOString().split('T')[0];
+  document.getElementById('btn-clear').style.display='';
+
+  buildCatBtns();
+  renderMonthTabs();
+  render();
+}
+
+window.addEventListener('DOMContentLoaded', init);
+// expose globals needed by inline handlers
+Object.assign(window,{filterByCat,sortBy,selectMonth,clearData});
+</script>
+</body>
+</html>

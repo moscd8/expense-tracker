@@ -9,7 +9,9 @@
       "Bash(xxd /c/Users/moswn/Desktop/dev/ExpenseTracker/src/App.jsx)",
       "Bash(git init:*)",
       "Bash(git remote:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
     ]
   }
 }

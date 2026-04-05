@@ -10,6 +10,8 @@ export default function Header({
   onClear,
   onShare,
   hasData,
+  mode,
+  onModeChange,
 }) {
   const fileInputRef = useRef(null);
 
@@ -63,23 +65,51 @@ export default function Header({
           />
         </div>
       </div>
-      <div className="month-tabs">
-        <button
-          className={`month-tab month-tab-all${!selectedMonth ? ' active' : ''}`}
-          onClick={() => onSelectMonth(null)}
-        >
-          All Months
-        </button>
-        {availableMonths.map(mk => (
+      {hasData && (
+        <div className="mode-toggle">
           <button
-            key={mk}
-            className={`month-tab${selectedMonth === mk ? ' active' : ''}`}
-            onClick={() => onSelectMonth(mk)}
+            className={`mode-btn${mode === 'dashboard' ? ' mode-btn-active' : ''}`}
+            onClick={() => onModeChange('dashboard')}
           >
-            {monthLabel(mk)}
+            <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            Dashboard
           </button>
-        ))}
-      </div>
+          <button
+            className={`mode-btn${mode === 'manager' ? ' mode-btn-active' : ''}`}
+            onClick={() => onModeChange('manager')}
+          >
+            <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+            </svg>
+            Month Manager
+          </button>
+        </div>
+      )}
+
+      {mode === 'dashboard' && (
+        <div className="month-tabs">
+          <button
+            className={`month-tab month-tab-all${!selectedMonth ? ' active' : ''}`}
+            onClick={() => onSelectMonth(null)}
+          >
+            All Months
+          </button>
+          {availableMonths.map(mk => (
+            <button
+              key={mk}
+              className={`month-tab${selectedMonth === mk ? ' active' : ''}`}
+              onClick={() => onSelectMonth(mk)}
+            >
+              {monthLabel(mk)}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

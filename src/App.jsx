@@ -13,6 +13,7 @@ import MonthlyChart from './components/MonthlyChart.jsx';
 import EmptyState from './components/EmptyState.jsx';
 import Toast from './components/Toast.jsx';
 import ShareModal from './components/ShareModal.jsx';
+import MonthManager from './components/MonthManager.jsx';
 import {
   fmt, fmtDate, fmtShortDate,
   parseDate, monthKey,
@@ -21,6 +22,7 @@ import {
 
 export default function App() {
   const [allTx, setAllTx] = useState([]);
+  const [mode, setMode] = useState('dashboard');
   const [isLoading, setIsLoading] = useState(false);
   const [isAwake, setIsAwake] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(null);
@@ -217,6 +219,10 @@ export default function App() {
 
   const hasData = allTx.length > 0;
 
+  async function handleAddManual(tx) {
+    setAllTx(prev => [...prev, tx]);
+  }
+
   // ── Sleep screen — shown until user wakes the app ────────
   if (!isAwake) {
     return (
@@ -273,13 +279,19 @@ export default function App() {
         onClear={handleClear}
         onShare={() => setShowShare(true)}
         hasData={hasData}
+        mode={mode}
+        onModeChange={setMode}
       />
 
       {!hasData && (
         <EmptyState onLoad={() => document.querySelector('input[type="file"]').click()} />
       )}
 
-      {hasData && (
+      {hasData && mode === 'manager' && (
+        <MonthManager allTx={allTx} onAdd={handleAddManual} />
+      )}
+
+      {hasData && mode === 'dashboard' && (
         <>
           <StatCards stats={stats} />
           <CardBreakdown data={filteredTx} />

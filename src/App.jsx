@@ -14,11 +14,15 @@ import EmptyState from './components/EmptyState.jsx';
 import Toast from './components/Toast.jsx';
 import ShareModal from './components/ShareModal.jsx';
 import MonthManager from './components/MonthManager.jsx';
+import SettingsModal from './components/SettingsModal.jsx';
+import MonthProgress from './components/MonthProgress.jsx';
 import {
   fmt, fmtDate, fmtShortDate,
   parseDate, monthKey,
+  billingMonthKey, billingMonthLabel,
   makeTx, decodeBuffer, parseMaxCSV, parseMaxXLSX,
 } from './utils.js';
+import { loadSettings, saveSettings } from './settings.js';
 
 export default function App() {
   const [allTx, setAllTx] = useState([]);
@@ -35,6 +39,13 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState('');
   const [toastKey, setToastKey] = useState(0);
   const [showShare, setShowShare] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [settings, setSettings] = useState(loadSettings);
+
+  function handleSettingsSave(s) {
+    setSettings(s);
+    saveSettings(s);
+  }
 
   function showToast(msg) {
     setToastMsg(msg);
@@ -66,10 +77,10 @@ export default function App() {
     }
   }
 
-  // ── Available months ─────────────────────────────────────
+  // ── Available months (billing periods) ──────────────────
   const availableMonths = useMemo(
-    () => [...new Set(allTx.map(t => monthKey(t.date)))].sort(),
-    [allTx]
+    () => [...new Set(allTx.map(t => billingMonthKey(t.date, settings.billingDay)))].sort(),
+    [allTx, settings.billingDay]
   );
 
   // ── Header subtitle ──────────────────────────────────────
@@ -82,7 +93,7 @@ export default function App() {
   // ── Filtered transactions ────────────────────────────────
   const filteredTx = useMemo(() => {
     return allTx.filter(t => {
-      if (selectedMonth && monthKey(t.date) !== selectedMonth) return false;
+      if (selectedMonth && billingMonthKey(t.date, settings.billingDay) !== selectedMonth) return false;
       if (activeCat !== 'all' && t.categoryHeb !== activeCat) return false;
       if (dateFrom && t.date < new Date(dateFrom)) return false;
       if (dateTo   && t.date > new Date(dateTo + 'T23:59:59')) return false;
@@ -92,7 +103,7 @@ export default function App() {
       }
       return true;
     });
-  }, [allTx, selectedMonth, activeCat, dateFrom, dateTo, searchQ]);
+  }, [allTx, selectedMonth, activeCat, dateFrom, dateTo, searchQ, settings.billingDay]);
 
   // ── Stats ────────────────────────────────────────────────
   const stats = useMemo(() => {
@@ -152,9 +163,11 @@ export default function App() {
   function handleSelectMonth(mk) {
     setSelectedMonth(mk);
     if (mk) {
-      const [y, m] = mk.split('-');
-      setDateFrom(new Date(+y, +m - 1, 1).toISOString().split('T')[0]);
-      setDateTo(new Date(+y, +m, 0).toISOString().split('T')[0]);
+      const [y, m] = mk.split('-').map(Number);
+      const start = new Date(y, m - 1, settings.billingDay);
+      const end   = new Date(y, m, settings.billingDay - 1);
+      setDateFrom(start.toISOString().split('T')[0]);
+      setDateTo(end.toISOString().split('T')[0]);
     }
   }
 
@@ -280,9 +293,11 @@ export default function App() {
         onLoadFiles={handleLoadFiles}
         onClear={handleClear}
         onShare={() => setShowShare(true)}
+        onSettings={() => setShowSettings(true)}
         hasData={hasData}
         mode={mode}
         onModeChange={setMode}
+        settings={settings}
       />
 
       {!hasData && (
@@ -295,8 +310,9 @@ export default function App() {
 
       {hasData && mode === 'dashboard' && (
         <>
+          <MonthProgress allTx={allTx} settings={settings} />
           <StatCards stats={stats} />
-          <CardBreakdown data={filteredTx} />
+          <CardBreakdown data={filteredTx} settings={settings} />
 
           <div className="section">
             <div className="charts-grid">
@@ -340,11 +356,19 @@ export default function App() {
             searchQ={searchQ}
             onSort={handleSort}
             onSearch={setSearchQ}
+            settings={settings}
           />
         </>
       )}
 
       {showShare && <ShareModal filteredTx={filteredTx} onClose={() => setShowShare(false)} />}
+      {showSettings && (
+        <SettingsModal
+          settings={settings}
+          onSave={handleSettingsSave}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
 
       <Toast key={toastKey} message={toastMsg} />
     </>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { cardInfo } from '../constants.js';
 import { fmtDate, fmtD } from '../utils.js';
+import { maskCard } from '../settings.js';
 
 export default function TransactionTable({
   data,
@@ -9,6 +10,7 @@ export default function TransactionTable({
   searchQ,
   onSort,
   onSearch,
+  settings,
 }) {
   const sorted = [...data].sort((a, b) => {
     let va = a[sortKey], vb = b[sortKey];
@@ -82,7 +84,7 @@ export default function TransactionTable({
                         color: card.color,
                       }}
                     >
-                      ···{t.card} {card.product}
+                      ···{settings ? maskCard(t.card, settings) : t.card} {card.product}
                     </span>
                   </td>
                   <td>

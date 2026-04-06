@@ -1,8 +1,9 @@
 import React from 'react';
 import { catInfo, cardInfo } from '../constants.js';
 import { fmt } from '../utils.js';
+import { maskCard } from '../settings.js';
 
-export default function CardBreakdown({ data }) {
+export default function CardBreakdown({ data, settings }) {
   const cardTotals = {};
   const cardCounts = {};
   const cardCats = {};
@@ -43,7 +44,7 @@ export default function CardBreakdown({ data }) {
                 }}
               >
                 <span className="card-chip-dot" style={{ background: info.color }} />
-                ···{c}
+                ···{settings ? maskCard(c, settings) : c}
               </div>
               <div className="card-company" style={{ color: info.color }}>{info.company}</div>
               <div className="card-product">{info.product}</div>

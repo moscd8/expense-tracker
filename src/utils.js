@@ -24,6 +24,33 @@ export function monthLabel(key) {
   return new Date(+y, +m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 }
 
+// Billing-period month key: the YYYY-MM when the period *starts*
+export function billingMonthKey(date, billingDay = 6) {
+  const d = date.getDate(), m = date.getMonth(), y = date.getFullYear();
+  if (d >= billingDay) return `${y}-${String(m + 1).padStart(2, '0')}`;
+  const prev = new Date(y, m - 1, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// Human-readable label for a billing period key, e.g. "6 Mar – 5 Apr 2026"
+export function billingMonthLabel(key, billingDay = 6) {
+  const [y, m] = key.split('-').map(Number);
+  const start = new Date(y, m - 1, billingDay);
+  const end   = new Date(y, m, billingDay - 1);
+  const f = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return `${f(start)} – ${f(end)} ${end.getFullYear()}`;
+}
+
+// Returns {start, end} Date objects for the current billing period
+export function currentBillingPeriod(billingDay = 6) {
+  const today = new Date();
+  const d = today.getDate(), m = today.getMonth(), y = today.getFullYear();
+  if (d >= billingDay) {
+    return { start: new Date(y, m, billingDay), end: new Date(y, m + 1, billingDay - 1) };
+  }
+  return { start: new Date(y, m - 1, billingDay), end: new Date(y, m, billingDay - 1) };
+}
+
 // ── Build transaction object ─────────────────────────────────
 export function makeTx([dateStr, merchant, categoryHeb, card, amount, isStanding]) {
   const date = parseDate(dateStr);
@@ -110,7 +137,7 @@ export function parseMaxCSV(text) {
 
 // ── Max XLSX parser ──────────────────────────────────────────
 export function parseMaxXLSX(buffer) {
-  const wb = XLSX.read(buffer, { type: 'array', codepage: 1255 });
+  const wb = XLSX.read(new Uint8Array(buffer), { type: 'array', codepage: 1255 });
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
 
